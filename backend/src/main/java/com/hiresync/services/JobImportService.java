@@ -22,11 +22,6 @@ public class JobImportService {
 
     private static final Logger log = LoggerFactory.getLogger(JobImportService.class);
 
-    public JobImportService() {
-        // WebDriverManager를 사용해 ChromeDriver 셋업 진행
-        WebDriverManager.chromedriver().setup();
-    }
-
     public Map<String, Object> importJobFromUrl(String urlString) {
         // 1. SSRF 검증 진행
         if (!isSafeUrl(urlString)) {
@@ -45,6 +40,7 @@ public class JobImportService {
             options.addArguments("--disable-gpu");
             options.addArguments("--window-size=1280,1000");
 
+            WebDriverManager.chromedriver().setup();
             driver = new ChromeDriver(options);
             driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
             driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(20));
