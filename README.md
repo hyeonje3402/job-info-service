@@ -10,7 +10,7 @@ PDF와 채용 공고 URL에서 핵심 정보를 추출하고, 공고·사용자�
 | Frontend | React 19, React Router 7, Axios, 반응형 CSS |
 | Backend | Java 21, Spring Boot 3.5, Spring Security, Spring AI |
 | Database | 기본 H2 인메모리 구성, PostgreSQL JDBC 드라이버 포함 |
-| 문서 처리 | Apache PDFBox, Tika, Jsoup, Selenium |
+| 문서 처리 | Apache PDFBox, Jsoup, Selenium |
 | 테스트 | JUnit 5/MockMvc, Playwright, Newman 컬렉션 |
 | CI | GitHub Actions Playwright 테스트 및 GitHub Classroom Markdown 검사 |
 | CD/클라우드 | 저장소에서 자동 배포·클라우드 호스팅 설정은 확인되지 않음 |
@@ -18,17 +18,34 @@ PDF와 채용 공고 URL에서 핵심 정보를 추출하고, 공고·사용자�
 ## 전체 아키텍처
 
 ~~~mermaid
-flowchart LR
-    U[사용자·관리자] --> UI[React 웹 앱]
-    UI --> API[Spring Boot REST API]
-    API --> SEC[Spring Security 세션·역할 권한]
-    API --> DB[(H2 데이터베이스)]
-    PDF[채용 PDF] --> EXT[PDFBox/Tika 텍스트 추출]
-    URL[채용 페이지 URL] --> SCRAPE[Jsoup/Selenium 수집]
-    EXT --> LLM[Spring AI · OpenAI 호환 API]
-    SCRAPE --> LLM
-    LLM --> API
-    API --> UI
+flowchart TD
+    User["사용자·관리자"] --> UI["React · 공고 및 계정 관리"]
+
+    subgraph Backend ["Spring Boot 백엔드"]
+        Auth["Spring Security · 세션 권한"]
+        API["REST API · 조회·등록·분석"]
+        PDF["PDF 분석 · PDFBox"]
+        URL["URL 분석 · Jsoup·Selenium"]
+        AI["AI 구조화 · HTTP 클라이언트"]
+        JPA["Spring Data JPA"]
+        Auth <--> API
+        API <-->|PDF / 분석 결과| PDF
+        API <-->|URL / 분석 결과| URL
+        PDF <-->|텍스트 / 추출 결과| AI
+        URL <-->|텍스트 / 추출 결과| AI
+        API <--> JPA
+    end
+
+    subgraph External ["데이터 및 외부 서비스"]
+        DB[("H2 인메모리 DB")]
+        Site["외부 채용 공고 사이트"]
+        OpenAI["OpenAI 호환 API"]
+    end
+
+    UI <-->|요청·세션 쿠키 / JSON 응답| Auth
+    JPA <--> DB
+    URL <-->|웹 페이지| Site
+    AI <-->|공고 텍스트 / 구조화 응답| OpenAI
 ~~~
 
 ## 문서
