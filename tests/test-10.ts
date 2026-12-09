@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 
 test.describe('Test Collection 10: 관리자 필수 기능 - 회원 관리 (User Management)', () => {
@@ -25,13 +26,26 @@ test.describe('Test Collection 10: 관리자 필수 기능 - 회원 관리 (User
         // 3-1. 로딩 인디케이터가 사라지고 테이블 행 데이터가 준비될 때까지 대기
         await expect(page.locator('text="사용자 데이터를 로딩 중입니다..."')).not.toBeVisible({ timeout: 10000 });
 
-        // 4. 첫 번째 행의 점 3개(⋮) 더보기 버튼을 클릭하여 드롭다운 메뉴 열기
-        const moreButton = page.locator('table tbody tr').first().locator('button.more-btn');
+        // 다른 테스트에 필요한 로그인 계정을 건드리지 않도록 이 테스트 전용 사용자를 차단한다.
+        const email = `block-${randomUUID()}@example.test`;
+        const created = await page.request.post('http://localhost:8080/api/v1/auth/register', {
+            data: { name: 'E2E 차단 대상', email, password: 'E2E-disposable-user', role: 'GENERAL' },
+        });
+        expect(created.ok()).toBe(true);
+        const { data: { id } } = await created.json();
+        await page.reload();
+        await page.getByPlaceholder(/검색/).fill(email);
+        const row = page.locator('table tbody tr').filter({ hasText: email });
+        const moreButton = row.locator('button.more-btn');
         await moreButton.click();
 
         // 4-1. 특정 악성 유저의 '차단' 또는 'Block' 버튼을 찾아 클릭
         const blockButton = page.locator('button:has-text("차단")').or(page.locator('button:has-text("Block")')).first();
+        const blocked = page.waitForResponse(response =>
+            new URL(response.url()).pathname === `/api/v1/users/${id}` && response.request().method() === 'PUT'
+        );
         await blockButton.click();
+        expect((await blocked).status()).toBe(200);
 
         // 5. '회원이 차단되었습니다'라는 성공 알림이 뜨는지 확인
         const successMessage = page.locator('text="차단되었습니다"').or(page.locator('text="User blocked"'));

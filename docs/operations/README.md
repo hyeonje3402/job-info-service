@@ -8,7 +8,7 @@
 
 | 워크플로 | 트리거 | 동작 |
 |---|---|---|
-| .github/workflows/playwright.yml | main/master push 및 Pull Request | Node.js 설정, npm 의존성 설치, Playwright 브라우저 설치 후 브라우저 테스트 실행 및 결과 업로드 |
+| .github/workflows/playwright.yml | main/master push 및 Pull Request | Ubuntu 24.04에서 Gradle로 백엔드를 빌드한 뒤 로컬 프런트엔드·H2 백엔드·추출 테스트 서버를 시작해 Chromium, Firefox, WebKit으로 E2E를 검증하고 결과 업로드 |
 | .github/workflows/classroom.yml | push 및 repository_dispatch | GitHub Classroom Markdown 형식 검사 |
 
 백엔드 Gradle 테스트는 개발자가 **./gradlew :backend:test**로 실행할 수 있지만, 현재 확인한 workflow에는 백엔드 테스트 job이 없습니다.

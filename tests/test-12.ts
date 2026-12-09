@@ -50,8 +50,18 @@ test.describe('채용 공고 관리 시나리오 테스트', () => {
 
         // 5. URL 폼 입력 및 등록 제출
         await page.waitForSelector('#url-input', { state: 'visible', timeout: 30000 });
-        await page.fill('#url-input', 'https://recruit.navercorp.com/naver/job/list/developer');
+        await page.fill('#url-input', 'http://127.0.0.1:8099/job-source');
+        const submitted = page.waitForResponse(response =>
+            new URL(response.url()).pathname === '/api/v1/sources/url' && response.request().method() === 'POST'
+        );
         await page.click('button[type="submit"]');
+
+        const response = await submitted;
+        expect(response.status()).toBe(200);
+        expect(await response.json()).toMatchObject({
+            status: 'success',
+            data: [{ id: expect.any(Number), companyName: 'E2E URL 회사' }],
+        });
 
         // 6. 성공 얼럿 수락 후 메인 리스트로 정상 복귀되는지 확인
         await page.waitForURL('http://localhost:3000/', { timeout: 60000 });

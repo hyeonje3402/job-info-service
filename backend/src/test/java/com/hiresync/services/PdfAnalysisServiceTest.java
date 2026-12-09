@@ -57,7 +57,8 @@ class PdfAnalysisServiceTest {
         when(restClientBuilder.defaultHeader(anyString(), anyString())).thenReturn(restClientBuilder);
         when(restClientBuilder.build()).thenReturn(restClient);
         
-        pdfAnalysisService = spy(new PdfAnalysisService(chatClientBuilder, restClientBuilder));
+        pdfAnalysisService = spy(new PdfAnalysisService(
+                chatClientBuilder, restClientBuilder, "http://127.0.0.1:8099", "test-key"));
     }
 
     @Test
@@ -80,6 +81,8 @@ class PdfAnalysisServiceTest {
 
         // Then
         assertEquals(expectedResult, result);
+        verify(restClientBuilder).baseUrl("http://127.0.0.1:8099");
+        verify(restClientBuilder).defaultHeader("Authorization", "Bearer test-key");
     }
 
     @Test

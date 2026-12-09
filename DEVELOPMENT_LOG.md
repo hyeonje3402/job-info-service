@@ -7,3 +7,10 @@
 - 검증: Java 21 환경에서 Gradle 8.4로 \`:backend:test\` 실행이 성공했다. 저장소의 Gradle Wrapper JAR가 없어 README의 \`./gradlew\` 명령은 이 clone에서 실행할 수 없었다. 성공한 검증은 직접 설치된 Gradle 실행에 한정된다.
 - 변경: README와 changelog의 실행 전제·검증 범위를 명확히 했다. 소스 및 설정은 변경하지 않았다.
 - 미검증: 프런트엔드 실행, Playwright E2E, 운영 배포는 이 작업에서 검증하지 않았다.
+
+## 2026-12-10 — Playwright CI 실행 환경 복구
+
+- main의 Playwright 1.60.0이 ubuntu-latest의 Ubuntu 26.04에서 브라우저 설치에 실패했다. Ubuntu 24.04를 사용한 이전 실행에서는 설치 후 프런트엔드가 시작되지 않아 localhost 연결이 거부됐다.
+- Playwright 워크플로를 Ubuntu 24.04에 고정하고 JDK 21, Gradle 8.12.1, 프런트엔드 의존성을 준비한다. Playwright가 프런트엔드와 H2 백엔드를 시작하고 HTTP 응답을 확인한 뒤 테스트를 시작한다.
+- PDF 분석 클라이언트가 URL 추출과 같은 Spring LLM 설정을 사용하도록 변경했다. E2E는 루프백의 고정 추출 응답으로 실제 백엔드의 URL 읽기, PDF 파싱, 공고 저장을 검증한다. 사용자 차단에는 테스트 전용 계정을 사용하고, 로그아웃은 응답과 세션 무효화를 함께 검증한다. 디버그 테스트의 HTTP 헤더와 응답 본문 출력은 성공 단언으로 교체했다.
+- JDK 21과 Gradle 8.12.1로 bootJar와 백엔드 테스트 98건이 통과했다. 프런트엔드 빌드는 기존 ESLint 경고를 출력했다. Chromium과 WebKit에서 각각 37건이 통과했다. 로컬 macOS Firefox는 실행 단계에서 타임아웃되어 Ubuntu CI에서 확인한다.

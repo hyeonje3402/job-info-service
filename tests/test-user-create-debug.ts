@@ -3,32 +3,6 @@ import { test, expect } from '@playwright/test';
 test('Debug User Creation Flow', async ({ page }) => {
     test.setTimeout(60000);
 
-    // Capture browser console logs
-    page.on('console', msg => {
-        console.log(`[CONSOLE] [${msg.type()}] ${msg.text()}`);
-    });
-
-    // Capture network requests and responses
-    page.on('request', request => {
-        console.log(`[REQ] ${request.method()} ${request.url()}`);
-    });
-
-    page.on('response', async response => {
-        console.log(`[RES] ${response.status()} ${response.url()}`);
-        if (response.url().includes('/api/v1/auth/register') || response.url().includes('/api/v1/users')) {
-            try {
-                const body = await response.text();
-                console.log(`[RES BODY] ${response.url()}: ${body}`);
-            } catch (e: any) {
-                console.log(`[RES BODY ERROR] Failed to read response body: ${e.message}`);
-            }
-        }
-    });
-
-    page.on('requestfailed', request => {
-        console.log(`[REQ FAIL] ${request.url()}: ${request.failure()?.errorText}`);
-    });
-
     // 1. Log in as admin
     console.log('Navigating to login page...');
     await page.goto('http://localhost:3000/login');
@@ -56,11 +30,16 @@ test('Debug User Creation Flow', async ({ page }) => {
     await page.fill('input[placeholder="010-XXXX-XXXX"]', '');
     await page.fill('input[placeholder="https://example.com/avatar.jpg"]', '');
 
-    // Submit form
-    console.log('Submitting the registration form...');
+    const registered = page.waitForResponse(response =>
+        new URL(response.url()).pathname === '/api/v1/auth/register' && response.request().method() === 'POST'
+    );
     await page.click('.submit-btn');
 
-    // Wait for a few seconds to see the outcome
-    console.log('Waiting for response and redirection...');
-    await page.waitForTimeout(5000);
+    const response = await registered;
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({
+        status: 'success',
+        data: { id: expect.any(Number), email: uniqueEmail },
+    });
+    await expect(page).toHaveURL('/users-management');
 });

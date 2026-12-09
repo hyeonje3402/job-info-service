@@ -50,6 +50,16 @@ cd frontend
 npm test
 ~~~
 
-브라우저 E2E는 저장소 루트에서 Playwright 의존성을 설치한 뒤 **npx playwright test**를 실행합니다. Newman 컬렉션 테스트는 백엔드 실행 상태에서 해당 Postman 컬렉션을 지정해 실행합니다.
+브라우저 E2E는 JDK 21과 Gradle 8.12.1로 백엔드를 빌드한 뒤 저장소 루트에서 실행합니다.
+
+~~~bash
+npm ci
+npm ci --prefix frontend
+gradle :backend:bootJar --no-daemon
+npx playwright install
+npx playwright test
+~~~
+
+Playwright는 로컬 포트 3000, 8080, 8099에서 프런트엔드, H2 백엔드, 추출 테스트 서버를 시작합니다. 다른 앱이 해당 포트를 사용 중이면 먼저 종료합니다. Linux에서 브라우저 시스템 의존성을 설치하려면 `npx playwright install --with-deps`를 실행합니다. Newman은 실행 중인 백엔드를 대상으로 해당 Postman 컬렉션을 지정합니다.
 
 자세한 화면·API 계약과 제품 요구사항은 specs/, docs/prd.md, DESIGN.md를 참고하세요.

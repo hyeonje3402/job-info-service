@@ -28,14 +28,21 @@ test.describe('인증(로그인 및 로그아웃) 시나리오 테스트', () =>
         await page.waitForURL('**/admin/dashboard', { timeout: 60000 });
         await expect(page).toHaveURL('http://localhost:3000/admin/dashboard');
 
-        // 3. 로그아웃 버튼 노출 여부 확인 및 클릭
+        // 대시보드가 데이터를 표시한 뒤 로그아웃하고 세션 무효화를 확인한다.
+        await expect(page.locator('.stat-value').first()).toHaveText(/\d+명/);
         const logoutButton = page.locator('.desktop-sidebar .logout-btn');
         await expect(logoutButton).toBeVisible({ timeout: 30000 });
+        const loggedOut = page.waitForResponse(response =>
+            new URL(response.url()).pathname === '/api/v1/auth/logout' && response.request().method() === 'POST'
+        );
         await logoutButton.click();
+        expect((await loggedOut).status()).toBe(200);
 
         // 4. 로그인 화면으로 안전하게 돌아왔는지 검증
         await page.waitForURL('**/login', { timeout: 60000 });
         await expect(page).toHaveURL('http://localhost:3000/login');
+        const protectedResponse = await page.request.get('http://localhost:8080/api/v1/api-logs');
+        expect(protectedResponse.status()).toBe(403);
     });
 
     test('실패 시나리오: 존재하지 않는 계정 정보 입력 시 적합한 오류 메시지가 표시되어야 한다', async ({ page }) => {

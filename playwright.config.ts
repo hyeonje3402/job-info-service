@@ -27,8 +27,7 @@ export default defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
+    baseURL: 'http://localhost:3000',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -72,10 +71,37 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://localhost:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  webServer: [
+    {
+      name: 'Extraction fixtures',
+      command: 'node tests/fixtures/extraction-server.cjs',
+      url: 'http://127.0.0.1:8099/job-source',
+    },
+    {
+      name: 'Backend',
+      command: 'java -jar backend/build/libs/backend-0.0.1-SNAPSHOT.jar',
+      url: 'http://localhost:8080/api/v1/jobs',
+      timeout: 60_000,
+      env: {
+        SERVER_ADDRESS: '127.0.0.1',
+        SPRING_DATASOURCE_URL: 'jdbc:h2:mem:hiresync_e2e;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1',
+        OPENAI_API_KEY: 'e2e-placeholder',
+        SPRING_AI_OPENAI_API_KEY: 'e2e-placeholder',
+        SPRING_AI_OPENAI_BASE_URL: 'http://127.0.0.1:8099',
+        JAVA_TOOL_OPTIONS: '-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=9 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=9',
+      },
+    },
+    {
+      name: 'Frontend',
+      command: 'npm start --prefix frontend',
+      url: 'http://localhost:3000/login',
+      timeout: 60_000,
+      env: {
+        BROWSER: 'none',
+        HOST: '127.0.0.1',
+        PORT: '3000',
+        REACT_APP_BACKEND: 'http://localhost:8080',
+      },
+    },
+  ],
 });

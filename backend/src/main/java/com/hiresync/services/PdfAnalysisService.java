@@ -6,6 +6,7 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.stereotype.Service;
@@ -72,13 +73,12 @@ public class PdfAnalysisService {
 
     private final RestClient restClient;
 
-    public PdfAnalysisService(ChatClient.Builder chatClientBuilder, RestClient.Builder restClientBuilder) {
+    public PdfAnalysisService(
+            ChatClient.Builder chatClientBuilder,
+            RestClient.Builder restClientBuilder,
+            @Value("${spring.ai.openai.base-url}") String baseUrl,
+            @Value("${spring.ai.openai.api-key}") String apiKey) {
         this.chatClient = chatClientBuilder.build();
-        
-        String apiKey = System.getenv("OPENAI_API_KEY");
-        if (apiKey == null || apiKey.isBlank()) {
-            apiKey = "sk-n4b-HXuTkrclWDvt11zViA";
-        }
         
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(120000);
@@ -86,7 +86,7 @@ public class PdfAnalysisService {
 
         this.restClient = restClientBuilder
             .requestFactory(requestFactory)
-            .baseUrl("http://llm.ycbjkim.com")
+            .baseUrl(baseUrl)
             .defaultHeader("Authorization", "Bearer " + apiKey)
             .defaultHeader("Accept-Encoding", "identity")
             .build();
@@ -158,11 +158,6 @@ public class PdfAnalysisService {
         messages.add(java.util.Map.of("role", "user", "content", userText));
         requestBody.put("messages", messages);
         
-        String apiKey = System.getenv("OPENAI_API_KEY");
-        if (apiKey == null || apiKey.isBlank()) {
-            apiKey = "sk-n4b-HXuTkrclWDvt11zViA";
-        }
-
         try {
             String responseJson = this.restClient.post()
                 .uri("/v1/chat/completions")
